@@ -3,6 +3,7 @@
 \name{zwift_get}
 \alias{zwift_get}
 \alias{zwift_profile}
+\alias{zwift_power_profile}
 \alias{zwift_activities}
 \alias{zwift_activity}
 \alias{zwift_followers}
@@ -21,6 +22,8 @@
 zwift_get(auth, path, query = list(), parse = "tbl", ttl = .zv_ttl("zwift"))
 
 zwift_profile(auth, rider_id = "me", ...)
+
+zwift_power_profile(auth, parse = "tbl", ttl = .zv_ttl("zwift"))
 
 zwift_activities(
   auth,
@@ -53,9 +56,15 @@ zwift_followees(
 
 zwift_rideons(auth, rider_id, activity_id, ...)
 
-zwift_event(auth, event_id, ...)
+zwift_event(auth, event_id, event_secret = NULL, ...)
 
-zwift_event_subgroups(auth, event_id, parse = "tbl", ttl = .zv_ttl("zwift"))
+zwift_event_subgroups(
+  auth,
+  event_id,
+  event_secret = NULL,
+  parse = "tbl",
+  ttl = .zv_ttl("zwift")
+)
 
 zwift_subgroup_results(
   auth,
@@ -74,6 +83,7 @@ zwift_subgroup_entrants(
   participation = "signed_up",
   start = 0,
   limit = Inf,
+  event_secret = NULL,
   parse = "tbl",
   ttl = .zv_ttl("zwift")
 )
@@ -82,6 +92,7 @@ zwift_event_entrants(
   auth,
   event_id,
   participation = "signed_up",
+  event_secret = NULL,
   ttl = .zv_ttl("zwift")
 )
 
@@ -112,6 +123,9 @@ return (\code{Inf} = all). Paging happens automatically.}
 
 \item{event_id}{Zwift event id.}
 
+\item{event_secret}{The \code{eventSecret} from a private event's invite link
+(\code{...?eventSecret=...}). Not needed for public events.}
+
 \item{subgroup_id}{Event subgroup id (from \code{zwift_event_subgroups()}).}
 
 \item{participation}{Entrant filter passed to the API; \code{"signed_up"} is the
@@ -128,6 +142,16 @@ Low-level Zwift GET
 \section{Functions}{
 \itemize{
 \item \code{zwift_profile()}: A rider's profile (\code{"me"} or a Zwift id).
+
+\item \code{zwift_power_profile()}: Your own power profile: Zwift's zFTP and zMAP (W),
+estimated VO2max, racing category and the weight they were computed at.
+Zwift serves this for the signed-in rider only: there is no way to ask
+for someone else's (any rider id passed is ignored), so it takes no
+\code{rider_id}. Returns one row: \code{zftp}, \code{zmap}, \code{vo2max}, \code{valid} (whether
+Zwift has enough efforts for a profile), \code{category}, \code{category_women},
+\code{compound_score}, \code{weight_kg} and \code{as_of} (when Zwift last computed the
+metrics). With \code{parse = "json"} the response also carries the efforts
+behind the estimates (\code{cpBestEfforts}, \code{relevantCpEfforts}).
 
 \item \code{zwift_activities()}: A rider's activities, newest first. \code{limit} is the
 total wanted: values above the server's page size (50) are fetched page by
