@@ -12,3 +12,4 @@ HANDOFF.md
 
 # Private analyses (not pushed)
 dev/private/
+.DS_Store
