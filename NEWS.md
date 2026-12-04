@@ -1,5 +1,15 @@
 # zwiftverse (development version)
 
+## New features
+
+* `zv_entrants_cp()` gives CP and W' for everyone entered in a Zwift event,
+  optionally one pen, taking the field from Zwift rather than ZwiftPower so
+  private events work too. `zv_entrants_cp_json()` returns it as JSON
+  (`name`, `athleteId`, `cp`, `wPrime`), optionally written to a file.
+
+* `zwift_event()`, `zwift_event_subgroups()`, `zwift_subgroup_entrants()` and
+  `zwift_event_entrants()` take an `event_secret` for private events.
+
 ## Breaking changes
 
 * ZwiftRacing.app service keys (`zr_client(key_type = "service")`) are

@@ -193,6 +193,35 @@ zwift_get <- function(auth, path, query = list(), parse = "tbl", ttl = .zv_ttl("
 zwift_profile <- function(auth, rider_id = "me", ...)
   zwift_get(auth, sprintf("/api/profiles/%s", rider_id), ...)
 
+#' @describeIn zwift_get Your own power profile: Zwift's zFTP and zMAP (W),
+#'   estimated VO2max, racing category and the weight they were computed at.
+#'   Zwift serves this for the signed-in rider only: there is no way to ask
+#'   for someone else's (any rider id passed is ignored), so it takes no
+#'   `rider_id`. Returns one row: `zftp`, `zmap`, `vo2max`, `valid` (whether
+#'   Zwift has enough efforts for a profile), `category`, `category_women`,
+#'   `compound_score`, `weight_kg` and `as_of` (when Zwift last computed the
+#'   metrics). With `parse = "json"` the response also carries the efforts
+#'   behind the estimates (`cpBestEfforts`, `relevantCpEfforts`).
+#' @export
+zwift_power_profile <- function(auth, parse = "tbl", ttl = .zv_ttl("zwift")) {
+  j <- zwift_get(auth, "/api/power-curve/power-profile",
+                 parse = if (parse == "tbl") "json" else parse, ttl = ttl)
+  if (parse != "tbl") return(j)
+  num <- function(x) if (is.null(x)) NA_real_ else suppressWarnings(as.numeric(x))
+  chr <- function(x) if (is.null(x)) NA_character_ else as.character(x)
+  tibble::tibble(
+    zftp           = num(j$zftp),
+    zmap           = num(j$zmap),
+    vo2max         = num(j$vo2max),
+    valid          = isTRUE(j$validPowerProfile),
+    category       = chr(j$category),
+    category_women = chr(j$categoryWomen),
+    compound_score = num(j$powerCompoundScore),
+    weight_kg      = num(j$weightInGrams) / 1000,
+    as_of          = as.POSIXct(chr(j$metricsTimestamp), format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC")
+  )
+}
+
 # Page sizes the server accepts (larger -> HTTP 400 "limit.too.large"), 2026-11.
 .ZWIFT_PAGE <- c(activities = 50, follows = 200, results = 50, entrants = 50)
 
@@ -251,16 +280,27 @@ zwift_rideons <- function(auth, rider_id, activity_id, ...)
 
 #' @describeIn zwift_get An event by id.
 #' @param event_id Zwift event id.
+#' @param event_secret The `eventSecret` from a private event's invite link
+#'   (`...?eventSecret=...`). Not needed for public events.
 #' @export
-zwift_event <- function(auth, event_id, ...)
-  zwift_get(auth, sprintf("/api/events/%s", event_id), ...)
+zwift_event <- function(auth, event_id, event_secret = NULL, ...)
+  zwift_get(auth, sprintf("/api/events/%s", event_id),
+            query = .zwift_secret(event_secret), ...)
+
+# Query for a private event's secret (empty for public events).
+.zwift_secret <- function(event_secret) {
+  if (is.null(event_secret) || is.na(event_secret) || !nzchar(event_secret)) return(list())
+  list(eventSecret = as.character(event_secret))
+}
 
 #' @describeIn zwift_get An event's subgroups (pens / categories): one row
 #'   each, with `id` (the subgroup id used by the results and entrants
 #'   functions), `subgroupLabel` (A, B, ...), start time and route.
 #' @export
-zwift_event_subgroups <- function(auth, event_id, parse = "tbl", ttl = .zv_ttl("zwift")) {
-  j <- zwift_event(auth, event_id, parse = if (parse == "tbl") "json" else parse, ttl = ttl)
+zwift_event_subgroups <- function(auth, event_id, event_secret = NULL, parse = "tbl",
+                                  ttl = .zv_ttl("zwift")) {
+  j <- zwift_event(auth, event_id, event_secret = event_secret,
+                   parse = if (parse == "tbl") "json" else parse, ttl = ttl)
   if (parse != "tbl") return(j)
   .zv_to_tbl(j$eventSubgroups %||% list())
 }
@@ -289,22 +329,25 @@ zwift_event_results <- function(auth, event_id, ttl = .zv_ttl("zwift"))
 #'   value verified to work.
 #' @export
 zwift_subgroup_entrants <- function(auth, subgroup_id, participation = "signed_up",
-                                    start = 0, limit = Inf, parse = "tbl",
-                                    ttl = .zv_ttl("zwift"))
+                                    start = 0, limit = Inf, event_secret = NULL,
+                                    parse = "tbl", ttl = .zv_ttl("zwift"))
   .zwift_list(auth, sprintf("/api/events/subgroups/entrants/%s", subgroup_id), start, limit,
               .ZWIFT_PAGE[["entrants"]], parse, ttl,
-              query = list(participation = participation, type = "all"))
+              query = c(list(participation = participation, type = "all"),
+                        .zwift_secret(event_secret)))
 
 #' @describeIn zwift_get Sign-ups for every subgroup of an event, with a
 #'   leading `subgroup` label column.
 #' @export
 zwift_event_entrants <- function(auth, event_id, participation = "signed_up",
-                                 ttl = .zv_ttl("zwift"))
+                                 event_secret = NULL, ttl = .zv_ttl("zwift"))
   .zwift_by_subgroup(auth, event_id, ttl, function(id)
-    zwift_subgroup_entrants(auth, id, participation = participation, ttl = ttl))
+    zwift_subgroup_entrants(auth, id, participation = participation,
+                            event_secret = event_secret, ttl = ttl),
+    event_secret = event_secret)
 
-.zwift_by_subgroup <- function(auth, event_id, ttl, fetch) {
-  sg <- zwift_event_subgroups(auth, event_id, ttl = ttl)
+.zwift_by_subgroup <- function(auth, event_id, ttl, fetch, event_secret = NULL) {
+  sg <- zwift_event_subgroups(auth, event_id, event_secret = event_secret, ttl = ttl)
   if (!NROW(sg)) return(tibble::tibble())
   .zv_bind(lapply(seq_len(nrow(sg)), function(i) {
     x <- fetch(sg$id[[i]])

@@ -26,10 +26,12 @@ reference:
   - zr_client
   - zr_get
 - title: Across APIs
-  desc: Helpers that combine ZwiftRacing.app and ZwiftPower data.
+  desc: Helpers that combine data from more than one source.
   contents:
   - zv_rider_cp
   - zv_signups_cp
+  - zv_entrants_cp
+  - zv_team_zmap
 - title: Caching
   desc: On-disk TTL cache controls.
   contents:

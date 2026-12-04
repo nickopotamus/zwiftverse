@@ -269,6 +269,16 @@ zv_signups_cp <- function(zr, zp, race_id, pen = NULL, ..., progress = interacti
   riders <- riders[!duplicated(riders$zwid), ]
   if (!nrow(riders)) rlang::abort("No signed-up riders match `pen`.")
 
+  out <- .zv_cp_for_riders(riders, zr, zp, ..., progress = progress)
+  out$cp_wkg <- out$cp / out$weight
+  out$w_prime_jkg <- out$w_prime / out$weight
+  out
+}
+
+# zv_rider_cp() for each row of `riders` (which needs a `zwid` column), joined
+# back on. One rider's failure is a warning and an NA row; an authentication
+# failure stops the lot.
+.zv_cp_for_riders <- function(riders, zr, zp, ..., progress = FALSE) {
   if (progress) {
     pb <- utils::txtProgressBar(max = nrow(riders), style = 3)
     on.exit(close(pb), add = TRUE)
@@ -288,10 +298,87 @@ zv_signups_cp <- function(zr, zp, race_id, pen = NULL, ..., progress = interacti
     if (isTRUE(attr(rows[[i]], "zr_blocked"))) zr <- NULL    # no point asking again
   }
   cp <- dplyr::bind_rows(rows)
-  out <- dplyr::left_join(riders, cp, by = "zwid")
-  out$cp_wkg <- out$cp / out$weight
-  out$w_prime_jkg <- out$w_prime / out$weight
-  out
+  if (!nrow(cp)) cp <- tibble::tibble(zwid = integer())
+  dplyr::left_join(riders, cp, by = "zwid")
+}
+
+#' Critical power and W' for everyone entered in a Zwift event
+#'
+#' Like [zv_signups_cp()], but takes the entry list from Zwift itself rather
+#' than ZwiftPower, so it also works for private events (pass the
+#' `eventSecret` from the invite link) and for events ZwiftPower doesn't list.
+#' `zv_entrants_cp_json()` returns the same table as JSON: one object per
+#' rider with `name`, `athleteId`, `cp` (W) and `wPrime` (J), rounded to whole
+#' numbers, and `null` where no value could be found.
+#'
+#' CP and W' come from [zv_rider_cp()]. With `zr = NULL` (the default) they are
+#' fitted to each rider's 90-day ZwiftPower power curve; a ZwiftRacing.app key
+#' with access to event results can be passed as `zr` to prefer its values.
+#'
+#' @param za A [zwift_auth()].
+#' @param zp A [zp_session()], for the power curves.
+#' @param event_id Zwift event id (the number in
+#'   `zwift.com/events/view/<id>`).
+#' @param pen Optional pen letter(s), e.g. `"C"`. `NULL` takes every pen.
+#' @param event_secret The `eventSecret` of a private event's invite link.
+#' @param zr Optional [zr_client()]; see [zv_rider_cp()].
+#' @param ... Passed to [zv_rider_cp()] (`max_age_days`, `durations`, `tries`).
+#' @param progress Show a progress bar.
+#' @return `zv_entrants_cp()`: a tibble with one row per entrant: `zwid`,
+#'   `name`, `pen`, then the columns of [zv_rider_cp()].
+#' @seealso [zv_signups_cp()] for the ZwiftPower sign-up list.
+#' @export
+#' @examples
+#' \dontrun{
+#' za <- zwift_auth()
+#' zp <- zp_set_cookie(zp_session(), Sys.getenv("ZP_SID"))
+#' zv_entrants_cp(za, zp, 5822209)
+#' zv_entrants_cp_json(za, zp, 5827864, pen = "C",
+#'                     event_secret = "abc123", file = "pen_c.json")
+#' }
+zv_entrants_cp <- function(za, zp, event_id, pen = NULL, event_secret = NULL, zr = NULL,
+                           ..., progress = interactive()) {
+  stopifnot(inherits(za, "zwift_auth"), inherits(zp, "zp_session"))
+  sg <- zwift_event_subgroups(za, event_id, event_secret = event_secret)
+  if (!NROW(sg)) rlang::abort(sprintf("Event %s has no pens (or needs its `event_secret`).", event_id))
+  if (!is.null(pen)) {
+    keep <- toupper(sg$subgroupLabel) %in% toupper(pen)
+    if (!any(keep)) {
+      rlang::abort(c(sprintf("Event %s has no pen %s.", event_id, paste(toupper(pen), collapse = "/")),
+                     i = sprintf("Its pens: %s.", paste(sg$subgroupLabel, collapse = ", "))))
+    }
+    sg <- sg[keep, , drop = FALSE]
+  }
+  riders <- dplyr::bind_rows(lapply(seq_len(nrow(sg)), function(i) {
+    ent <- zwift_subgroup_entrants(za, sg$id[[i]], event_secret = event_secret)
+    if (!NROW(ent)) return(NULL)
+    tibble::tibble(zwid = as.integer(ent$id),
+                   name = trimws(paste(ent$firstName %||% "", ent$lastName %||% "")),
+                   pen  = sg$subgroupLabel[[i]])
+  }))
+  if (!NROW(riders)) {
+    return(tibble::tibble(zwid = integer(), name = character(), pen = character(),
+                          cp = numeric(), w_prime = numeric()))
+  }
+  riders <- riders[!duplicated(riders$zwid), , drop = FALSE]
+  .zv_cp_for_riders(riders, zr, zp, ..., progress = progress)
+}
+
+#' @rdname zv_entrants_cp
+#' @param file Optional path to write the JSON to as well.
+#' @return `zv_entrants_cp_json()`: the JSON, as a `json` string (invisibly
+#'   when `file` is given).
+#' @export
+zv_entrants_cp_json <- function(za, zp, event_id, pen = NULL, event_secret = NULL, zr = NULL,
+                                ..., file = NULL, progress = interactive()) {
+  x <- zv_entrants_cp(za, zp, event_id, pen = pen, event_secret = event_secret, zr = zr,
+                      ..., progress = progress)
+  out <- data.frame(name = x$name, athleteId = x$zwid,
+                    cp = round(x$cp), wPrime = round(x$w_prime))
+  json <- jsonlite::toJSON(out, pretty = TRUE, auto_unbox = TRUE, na = "null", dataframe = "rows")
+  if (is.null(file)) return(json)
+  writeLines(json, file, useBytes = TRUE)
+  invisible(json)
 }
 
 # ZwiftPower sign-up `label`: 1-5 = A-E (0 / other = unknown).
