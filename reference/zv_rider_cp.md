@@ -61,11 +61,13 @@ A one-row tibble: `zwid`, `cp` (W), `w_prime` (J), `source`
 as each rider's `power.CP` and `power.AWC` at the time of the event. The
 function finds the rider's races from the last `max_age_days` and reads
 their row from the newest event that has them (trying up to `tries`
-events). A service key lists those races from ZwiftRacing; a user
-(Hobby) key has no such route, so they come from the rider's ZwiftPower
-race history, and `zp` is needed for this step too. If the key has no
-allowance for event results, the function warns (now and then, not for
-every rider) and uses the ZwiftPower fit.
+events). A service key lists those races from ZwiftRacing; a user key
+has no such route, so they come from the rider's ZwiftPower race
+history, and `zp` is needed for this step too. Event results are for
+organiser keys only (and service keys, which stop working on 1 January
+2027), so with a Hobby key the function warns (now and then, not for
+every rider) and uses the ZwiftPower fit; pass `zr = NULL` to skip
+ZwiftRacing quietly.
 
 **ZwiftPower fallback.** If ZwiftRacing has no result within
 `max_age_days`, or `zr` is `NULL`, the two-parameter model

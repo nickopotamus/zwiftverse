@@ -25,6 +25,9 @@ zr_client(
   Settings -\> API access, sent as `Authorization` to the public routes;
   or `"service"` for a shared service key, sent as `x-api-key` to the
   website's v2 routes (what this package used before November 2026).
+  **Deprecated:** keys issued before ZwiftRacing.app accounts existed
+  stop working on 1 January 2027; a `"service"` client warns once per
+  session.
 
 - rate:
 

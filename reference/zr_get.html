@@ -155,7 +155,7 @@ versions.</p>
 
 
 <dt id="arg-page">page<a class="anchor" aria-label="anchor" href="#arg-page"></a></dt>
-<dd><p>Page number (service key) or rider id to start after (user
+<dd><p>Page number (service key) or rider id to start from (user
 key), or <code>NULL</code> for every page.</p></dd>
 
 
@@ -177,17 +177,22 @@ key), or <code>NULL</code> for every page.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>What each key reaches.</strong> A user key (the default; Hobby API Access) can
-call <code>zr_rider()</code>, <code>zr_riders()</code>, <code>zr_club()</code>, <code>zr_club_riders()</code>,
-<code>zr_result()</code>, <code>zr_zp_result()</code>, <code>zr_categories()</code> and
-<code>zr_route_weights()</code>, subject to its tier's per-route limits (some may be
-0). The rest (<code>zr_rider_overview()</code>, <code>zr_rider_results()</code>,
-<code>zr_rider_ranking()</code>, <code>zr_rider_velo()</code>, <code>zr_rider_power()</code>, <code>zr_event()</code>,
-<code>zr_routes()</code>) exist only on the website's v2 routes and need a service key.</p>
-<p><strong>Errors.</strong> A route your tier has no allowance for fails at once with class
-<code>zv_zr_no_access</code>; a service-only function called with a user key fails with
-class <code>zv_zr_service_only</code>. Short rate-limit waits are retried; long ones
-are reported with the time to wait.</p>
+    <p><strong>What each key reaches</strong> (see <a href="https://zwiftracing.app/developer" class="external-link">https://zwiftracing.app/developer</a>). A
+Hobby API Access key (the default user key) can call <code>zr_rider()</code> (5 a
+minute), <code>zr_riders()</code> (2 batch requests every 10 minutes), <code>zr_club()</code> and
+<code>zr_club_riders()</code> (1 request every 10 minutes), with a daily cap of 250
+rider GETs and 15 POSTs per UTC day. <code>zr_result()</code>, <code>zr_zp_result()</code>,
+<code>zr_categories()</code> and <code>zr_route_weights()</code> are for event organisers only,
+with access set up by ZwiftRacing.app directly. The rest
+(<code>zr_rider_overview()</code>, <code>zr_rider_results()</code>, <code>zr_rider_ranking()</code>,
+<code>zr_rider_velo()</code>, <code>zr_rider_power()</code>, <code>zr_event()</code>, <code>zr_routes()</code>) exist
+only on the website's v2 routes and need a shared service key; those keys
+stop working on 1 January 2027, and these functions will then be removed.</p>
+<p><strong>Errors.</strong> A route your key has no access to fails at once with class
+<code>zv_zr_no_access</code>; the daily cap fails with class <code>zv_zr_daily_limit</code>; a
+service-only function called with a user key fails with class
+<code>zv_zr_service_only</code>. Short rate-limit waits are retried; long ones are
+reported with the time to wait.</p>
     </div>
     <div class="section level2">
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
@@ -220,21 +225,26 @@ stats). Service key only.</p></li>
 service key this flattens the v2 event's pens and adds a <code>pen</code> column
 (<code>position</code>, <code>category</code>, <code>time</code>, <code>wkg*</code>, ratings, <code>power.CP</code>,
 <code>power.AWC</code>, ...). With a user key it reads <code>/api/public/results/:id</code> and
-returns its records as they come.</p></li>
+returns its records as they come; that route is for event organisers
+only, not Hobby keys.</p></li>
 <li><p><code>zr_zp_result()</code>: ZwiftPower's view of an event's results, as served by
-ZwiftRacing.app (<code>/api/public/zp/:id/results</code>). User key.</p></li>
+ZwiftRacing.app (<code>/api/public/zp/:id/results</code>). Organiser keys only.</p></li>
 <li><p><code>zr_club()</code>: Club summary. With a user key this is
-<code>/api/public/clubs/:id</code>, which also carries the first page of riders.</p></li>
-<li><p><code>zr_club_riders()</code>: Club members with ratings. Service keys page by number
-(50 riders a page, 0-indexed; <code>page = NULL</code> fetches all). User keys page by
-rider id (<code>/api/public/clubs/:id/:riderId</code> returns riders with a higher
-id); <code>page = NULL</code> follows those pages to the end, otherwise <code>page</code> is the
-rider id to start after (<code>0</code> for the first page).</p></li>
+<code>/api/public/clubs/:id</code>: <code>clubId</code>, <code>name</code> and the first 1,000 riders that
+have power data. An unknown club comes back with <code>clubId</code> and <code>name</code>
+<code>NULL</code> and no riders.</p></li>
+<li><p><code>zr_club_riders()</code>: Club members with ratings (only riders with power data).
+Service keys page by number (50 riders a page, 0-indexed; <code>page = NULL</code>
+fetches all). User keys page by rider id: <code>/api/public/clubs/:id/:riderId</code>
+returns up to 1,000 riders from that id up, sorted by id. <code>page = NULL</code>
+follows those pages to the end; otherwise <code>page</code> is the rider id to start
+from (<code>0</code> for the first page). The club route allows one request every
+10 minutes, so a club of more than 1,000 riders stops with the wait.</p></li>
 <li><p><code>zr_categories()</code>: The vELO category bands (number, name, min, max) on the
-1-1000 scale. User key.</p></li>
+1-1000 scale. Organiser keys only.</p></li>
 <li><p><code>zr_route_weights()</code>: How much each ability (endurance, pursuit, sprint, punch,
 climb, time trial) counts on a route, for a number of <code>laps</code> or a
-<code>distance</code> in metres (give one). User key.</p></li>
+<code>distance</code> in metres (give one). Organiser keys only.</p></li>
 <li><p><code>zr_routes()</code>: Route catalogue. Service key only.</p></li>
 </ul></div>
 

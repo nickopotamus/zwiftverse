@@ -1,5 +1,10 @@
 # Race analysis across Zwift, ZwiftPower and ZwiftRacing.app
 
+> **Note:** this page was rendered from live data. Rider names, rider
+> ids and team names in the output have been replaced with pseudonyms
+> (“Rider 12”, “Team A”, ids from 100000001 up); everything else is as
+> the APIs returned it.
+
 This walkthrough answers one question end to end: **for a given race,
 does a rider’s ZwiftRacing.app rating predict where they finished?** It
 touches all three sources — finishers from ZwiftPower, ratings from
@@ -33,7 +38,28 @@ zp  <- zp_set_cookie(zp_session(), Sys.getenv("ZP_SID"))
 race_id <- 5795672L        # a completed race (ZwiftPower id = Zwift event id)
 
 res <- zp_result(zp, race_id)
-dplyr::glimpse(res)        # confirm the id / position / category column names
+names(res)                 # confirm the id / position / category column names
+#>  [1] "DT_RowId"        "ftp"             "friend"          "pt"             
+#>  [5] "label"           "zid"             "pos"             "position_in_cat"
+#>  [9] "name"            "cp"              "zwid"            "res_id"         
+#> [13] "lag"             "uid"             "time"            "time_gun"       
+#> [17] "gap"             "vtta"            "vttat"           "male"           
+#> [21] "tid"             "topen"           "tname"           "tc"             
+#> [25] "tbc"             "tbd"             "zeff"            "category"       
+#> [29] "height"          "flag"            "avg_hr"          "max_hr"         
+#> [33] "hrmax"           "hrm"             "weight"          "power_type"     
+#> [37] "display_pos"     "src"             "age"             "zada"           
+#> [41] "note"            "div"             "divw"            "skill"          
+#> [45] "skill_b"         "skill_gain"      "np"              "hrr"            
+#> [49] "hreff"           "avg_power"       "avg_wkg"         "wkg_ftp"        
+#> [53] "wftp"            "wkg_guess"       "wkg1200"         "wkg300"         
+#> [57] "wkg120"          "wkg60"           "wkg30"           "wkg15"          
+#> [61] "wkg5"            "w1200"           "w300"            "w120"           
+#> [65] "w60"             "w30"             "w15"             "w5"             
+#> [69] "is_guess"        "upg"             "penalty"         "reg"            
+#> [73] "fl"              "pts"             "pts_pos"         "info"           
+#> [77] "info_notes"      "log"             "lead"            "sweep"          
+#> [81] "actid"           "anal"            "notes"
 ```
 
 The ZwiftPower columns used below (`zwid`, `name`, `position_in_cat`,
@@ -62,6 +88,20 @@ finishers <- res |>
   arrange(category, position)
 
 finishers
+#> # A tibble: 147 x 5
+#>         zwid name     position category wkg_avg
+#>        <int> <chr>       <int> <chr>      <dbl>
+#>  1 100000001 Rider 1         1 A            4.2
+#>  2 100000002 Rider 2         2 A            3.9
+#>  3 100000003 Rider 3         3 A            3.7
+#>  4 100000004 Rider 4         4 A            3.8
+#>  5 100000005 Rider 5         5 A            3.9
+#>  6 100000006 Rider 6         6 A            3.6
+#>  7 100000007 Rider 7         7 A            4  
+#>  8 100000008 Rider 8         8 A            3.6
+#>  9 100000009 Rider 9         9 A            3.5
+#> 10 100000010 Rider 10       10 A            2.9
+#> # i 137 more rows
 ```
 
 ## 2. Ratings from ZwiftRacing.app (one call)
@@ -91,6 +131,20 @@ ratings <- zr_riders(zr, finishers$zwid, time = race_start) |>
   )
 
 ratings
+#> # A tibble: 147 x 3
+#>         zwid zr_current zr_velo
+#>        <int>      <dbl>   <dbl>
+#>  1 100000001      2494.    948.
+#>  2 100000002      2197.    864.
+#>  3 100000003      1871.    809.
+#>  4 100000004      1791.    787.
+#>  5 100000005      2022.    814.
+#>  6 100000006      2029.    778.
+#>  7 100000007      1884.    735.
+#>  8 100000008      1834.    731.
+#>  9 100000009      1750.    690.
+#> 10 100000010      1223.    539.
+#> # i 137 more rows
 ```
 
 These column names were verified against the live API (2026-11). Riders
@@ -109,6 +163,10 @@ race <- finishers |>
   left_join(ratings, by = "zwid")
 
 race |> count(is.na(zr_current))   # how many finishers had no ZR rating?
+#> # A tibble: 1 x 2
+#>   `is.na(zr_current)`     n
+#>   <lgl>               <int>
+#> 1 FALSE                 147
 ```
 
 Within a category, does a higher pre-race rating go with a better
@@ -125,6 +183,13 @@ race |>
     rho     = cor(zr_current, position, method = "spearman"),
     .groups = "drop"
   )
+#> # A tibble: 4 x 3
+#>   category     n    rho
+#>   <chr>    <int>  <dbl>
+#> 1 A           10 -0.758
+#> 2 B           51 -0.566
+#> 3 C           46 -0.665
+#> 4 D           40 -0.464
 ```
 
 A strong negative `rho` means the favourites (higher rating) finished
@@ -144,7 +209,12 @@ race |>
        colour = "Category",
        title = sprintf("Race %d: rating vs finish", race_id)) +
   theme_minimal()
+#> `geom_smooth()` using formula = 'y ~ x'
 ```
+
+![plot of chunk plot](figures/race-analysis-plot-1.png)
+
+plot of chunk plot
 
 ## 4. Cross-check against the Zwift game API
 
@@ -159,6 +229,10 @@ winner <- race |> filter(category == "A", position == 1) |> pull(zwid)
 
 zwift_profile(za, winner) |>
   select(any_of(c("firstName", "lastName", "ftp", "competitionMetrics")))
+#> # A tibble: 1 x 4
+#>   firstName lastName   ftp competitionMetrics
+#>   <chr>     <chr>    <int> <list>            
+#> 1 Rider     1          311 <named list [3]>
 ```
 
 ## Caching notes
@@ -168,13 +242,27 @@ Everything above is cached on disk, keyed on method + URL + body:
 ``` r
 
 zv_cache_info()                       # what's stored, how big, how old
+#> # A tibble: 438 x 3
+#>    key                              bytes modified           
+#>    <chr>                            <dbl> <dttm>             
+#>  1 0353c1c25e47144c3511d321f62ca346  5448 2026-11-23 17:39:45
+#>  2 03a66ecfaf733d74d06583da5830435b  7333 2026-11-23 17:39:55
+#>  3 04da0dcf66d1340fa0e78b87f3aed7b0  9909 2026-11-26 11:20:38
+#>  4 0519a0e82203fb210e92ab9d0e580699   242 2026-11-23 17:39:50
+#>  5 051e3e81317f08577efea93f200f6aec   243 2026-11-23 17:39:32
+#>  6 05339a4cd73e6b1046e9d595ebcb7c95  7699 2026-11-23 17:39:27
+#>  7 0630ebad5f5e2fc74acc93a53e937480  1032 2026-11-26 19:05:30
+#>  8 0712bed56da98c16c5c3f26d2ed06886  7506 2026-11-23 17:38:58
+#>  9 07e12faf32becfc7bd8bb8cacbcb869d  4584 2026-11-23 17:39:07
+#> 10 083f632a752d2f1eb3a08ef76352f5c3  8324 2026-11-23 17:39:45
+#> # i 428 more rows
 
 # Completed races never change — cache the heavy pulls permanently:
 res     <- zp_result(zp, race_id, ttl = Inf)
 ratings <- zr_riders(zr, finishers$zwid, time = race_start, ttl = Inf)
 
 # Force-refresh a single call:
-zr_rider(zr, winner, ttl = 0)
+winner_now <- zr_rider(zr, winner, ttl = 0)
 
 # ...or wipe everything with zv_cache_clear()
 ```
@@ -188,6 +276,8 @@ dates <- race_start - c(90, 60, 30, 0) * 86400
 lapply(dates, function(d) zr_rider(zr, winner, time = d, parse = "json")$race$current$rating) |>
   unlist() |>
   setNames(format(dates, "%Y-%m-%d"))
+#> 2026-08-20 2026-09-19 2026-10-19 2026-11-18 
+#>   2325.896   2473.067   2519.877   2493.565
 ```
 
 ## Caveats

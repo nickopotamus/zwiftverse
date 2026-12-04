@@ -65,6 +65,12 @@
 
     
     
+<blockquote>
+<p><strong>Note:</strong> this page was rendered from live data. Rider
+names, rider ids and team names in the output have been replaced with
+pseudonyms (“Rider 12”, “Team A”, ids from 100000001 up); everything
+else is as the APIs returned it.</p>
+</blockquote>
 <p>This walkthrough answers one question end to end: <strong>for a given
 race, does a rider’s ZwiftRacing.app rating predict where they
 finished?</strong> It touches all three sources — finishers from
@@ -92,7 +98,28 @@ back:</p>
 <span><span class="va">race_id</span> <span class="op">&lt;-</span> <span class="fl">5795672L</span>        <span class="co"># a completed race (ZwiftPower id = Zwift event id)</span></span>
 <span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/zp_get.html">zp_result</a></span><span class="op">(</span><span class="va">zp</span>, <span class="va">race_id</span><span class="op">)</span></span>
-<span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>        <span class="co"># confirm the id / position / category column names</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>                 <span class="co"># confirm the id / position / category column names</span></span>
+<span><span class="co">#&gt;  [1] "DT_RowId"        "ftp"             "friend"          "pt"             </span></span>
+<span><span class="co">#&gt;  [5] "label"           "zid"             "pos"             "position_in_cat"</span></span>
+<span><span class="co">#&gt;  [9] "name"            "cp"              "zwid"            "res_id"         </span></span>
+<span><span class="co">#&gt; [13] "lag"             "uid"             "time"            "time_gun"       </span></span>
+<span><span class="co">#&gt; [17] "gap"             "vtta"            "vttat"           "male"           </span></span>
+<span><span class="co">#&gt; [21] "tid"             "topen"           "tname"           "tc"             </span></span>
+<span><span class="co">#&gt; [25] "tbc"             "tbd"             "zeff"            "category"       </span></span>
+<span><span class="co">#&gt; [29] "height"          "flag"            "avg_hr"          "max_hr"         </span></span>
+<span><span class="co">#&gt; [33] "hrmax"           "hrm"             "weight"          "power_type"     </span></span>
+<span><span class="co">#&gt; [37] "display_pos"     "src"             "age"             "zada"           </span></span>
+<span><span class="co">#&gt; [41] "note"            "div"             "divw"            "skill"          </span></span>
+<span><span class="co">#&gt; [45] "skill_b"         "skill_gain"      "np"              "hrr"            </span></span>
+<span><span class="co">#&gt; [49] "hreff"           "avg_power"       "avg_wkg"         "wkg_ftp"        </span></span>
+<span><span class="co">#&gt; [53] "wftp"            "wkg_guess"       "wkg1200"         "wkg300"         </span></span>
+<span><span class="co">#&gt; [57] "wkg120"          "wkg60"           "wkg30"           "wkg15"          </span></span>
+<span><span class="co">#&gt; [61] "wkg5"            "w1200"           "w300"            "w120"           </span></span>
+<span><span class="co">#&gt; [65] "w60"             "w30"             "w15"             "w5"             </span></span>
+<span><span class="co">#&gt; [69] "is_guess"        "upg"             "penalty"         "reg"            </span></span>
+<span><span class="co">#&gt; [73] "fl"              "pts"             "pts_pos"         "info"           </span></span>
+<span><span class="co">#&gt; [77] "info_notes"      "log"             "lead"            "sweep"          </span></span>
+<span><span class="co">#&gt; [81] "actid"           "anal"            "notes"</span></span></code></pre></div>
 <p>The ZwiftPower columns used below (<code>zwid</code>,
 <code>name</code>, <code>position_in_cat</code>, <code>category</code>,
 <code>avg_wkg</code>) are confirmed against live data.</p>
@@ -117,7 +144,21 @@ verified against live responses (2026-11).</p>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">category</span>, <span class="va">position</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">finishers</span></span></code></pre></div>
+<span><span class="va">finishers</span></span>
+<span><span class="co">#&gt; # A tibble: 147 x 5</span></span>
+<span><span class="co">#&gt;         zwid name     position category wkg_avg</span></span>
+<span><span class="co">#&gt;        &lt;int&gt; &lt;chr&gt;       &lt;int&gt; &lt;chr&gt;      &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1 100000001 Rider 1         1 A            4.2</span></span>
+<span><span class="co">#&gt;  2 100000002 Rider 2         2 A            3.9</span></span>
+<span><span class="co">#&gt;  3 100000003 Rider 3         3 A            3.7</span></span>
+<span><span class="co">#&gt;  4 100000004 Rider 4         4 A            3.8</span></span>
+<span><span class="co">#&gt;  5 100000005 Rider 5         5 A            3.9</span></span>
+<span><span class="co">#&gt;  6 100000006 Rider 6         6 A            3.6</span></span>
+<span><span class="co">#&gt;  7 100000007 Rider 7         7 A            4  </span></span>
+<span><span class="co">#&gt;  8 100000008 Rider 8         8 A            3.6</span></span>
+<span><span class="co">#&gt;  9 100000009 Rider 9         9 A            3.5</span></span>
+<span><span class="co">#&gt; 10 100000010 Rider 10       10 A            2.9</span></span>
+<span><span class="co">#&gt; # i 137 more rows</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="ratings-from-zwiftracing-app-one-call">2. Ratings from ZwiftRacing.app (one call)<a class="anchor" aria-label="anchor" href="#ratings-from-zwiftracing-app-one-call"></a>
@@ -144,7 +185,21 @@ same number ZwiftPower uses).</p>
 <span>    zr_velo    <span class="op">=</span> <span class="va">velo.race</span>              <span class="co"># vELO rating today (not rewound)</span></span>
 <span>  <span class="op">)</span></span>
 <span></span>
-<span><span class="va">ratings</span></span></code></pre></div>
+<span><span class="va">ratings</span></span>
+<span><span class="co">#&gt; # A tibble: 147 x 3</span></span>
+<span><span class="co">#&gt;         zwid zr_current zr_velo</span></span>
+<span><span class="co">#&gt;        &lt;int&gt;      &lt;dbl&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1 100000001      2494.    948.</span></span>
+<span><span class="co">#&gt;  2 100000002      2197.    864.</span></span>
+<span><span class="co">#&gt;  3 100000003      1871.    809.</span></span>
+<span><span class="co">#&gt;  4 100000004      1791.    787.</span></span>
+<span><span class="co">#&gt;  5 100000005      2022.    814.</span></span>
+<span><span class="co">#&gt;  6 100000006      2029.    778.</span></span>
+<span><span class="co">#&gt;  7 100000007      1884.    735.</span></span>
+<span><span class="co">#&gt;  8 100000008      1834.    731.</span></span>
+<span><span class="co">#&gt;  9 100000009      1750.    690.</span></span>
+<span><span class="co">#&gt; 10 100000010      1223.    539.</span></span>
+<span><span class="co">#&gt; # i 137 more rows</span></span></code></pre></div>
 <p>These column names were verified against the live API (2026-11).
 Riders who have opted out of ZwiftRacing.app are simply missing. Without
 <code>time</code>, <code><a href="../reference/zr_get.html">zr_riders()</a></code> and <code><a href="../reference/zr_get.html">zr_rider()</a></code>
@@ -157,7 +212,11 @@ return the current profile.</p>
 <code class="sourceCode R"><span><span class="va">race</span> <span class="op">&lt;-</span> <span class="va">finishers</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">ratings</span>, by <span class="op">=</span> <span class="st">"zwid"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">race</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">zr_current</span><span class="op">)</span><span class="op">)</span>   <span class="co"># how many finishers had no ZR rating?</span></span></code></pre></div>
+<span><span class="va">race</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">zr_current</span><span class="op">)</span><span class="op">)</span>   <span class="co"># how many finishers had no ZR rating?</span></span>
+<span><span class="co">#&gt; # A tibble: 1 x 2</span></span>
+<span><span class="co">#&gt;   `is.na(zr_current)`     n</span></span>
+<span><span class="co">#&gt;   &lt;lgl&gt;               &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1 FALSE                 147</span></span></code></pre></div>
 <p>Within a category, does a higher pre-race rating go with a better
 finish? A rank correlation is the honest summary here — rating and
 position are both ordinal and the relationship is monotonic, not
@@ -170,7 +229,14 @@ linear.</p>
 <span>    n       <span class="op">=</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html" class="external-link">n</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>    rho     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">zr_current</span>, <span class="va">position</span>, method <span class="op">=</span> <span class="st">"spearman"</span><span class="op">)</span>,</span>
 <span>    .groups <span class="op">=</span> <span class="st">"drop"</span></span>
-<span>  <span class="op">)</span></span></code></pre></div>
+<span>  <span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 4 x 3</span></span>
+<span><span class="co">#&gt;   category     n    rho</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;    &lt;int&gt;  &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 A           10 -0.758</span></span>
+<span><span class="co">#&gt; 2 B           51 -0.566</span></span>
+<span><span class="co">#&gt; 3 C           46 -0.665</span></span>
+<span><span class="co">#&gt; 4 D           40 -0.464</span></span></code></pre></div>
 <p>A strong negative <code>rho</code> means the favourites (higher
 rating) finished nearer the front — i.e. the result went to form.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
@@ -185,7 +251,11 @@ rating) finished nearer the front — i.e. the result went to form.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"ZwiftRacing rating (pre-race)"</span>, y <span class="op">=</span> <span class="st">"Finishing position"</span>,</span>
 <span>       colour <span class="op">=</span> <span class="st">"Category"</span>,</span>
 <span>       title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Race %d: rating vs finish"</span>, <span class="va">race_id</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; `geom_smooth()` using formula = 'y ~ x'</span></span></code></pre></div>
+<div class="float">
+<img src="figures/race-analysis-plot-1.png" alt="plot of chunk plot"><div class="figcaption">plot of chunk plot</div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="cross-check-against-the-zwift-game-api">4. Cross-check against the Zwift game API<a class="anchor" aria-label="anchor" href="#cross-check-against-the-zwift-game-api"></a>
@@ -198,7 +268,11 @@ winner’s category enforcement FTP straight from source:</p>
 <span><span class="va">winner</span> <span class="op">&lt;-</span> <span class="va">race</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">category</span> <span class="op">==</span> <span class="st">"A"</span>, <span class="va">position</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">zwid</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/zwift_get.html">zwift_profile</a></span><span class="op">(</span><span class="va">za</span>, <span class="va">winner</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">any_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firstName"</span>, <span class="st">"lastName"</span>, <span class="st">"ftp"</span>, <span class="st">"competitionMetrics"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">any_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"firstName"</span>, <span class="st">"lastName"</span>, <span class="st">"ftp"</span>, <span class="st">"competitionMetrics"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 x 4</span></span>
+<span><span class="co">#&gt;   firstName lastName   ftp competitionMetrics</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;    &lt;int&gt; &lt;list&gt;            </span></span>
+<span><span class="co">#&gt; 1 Rider     1          311 &lt;named list [3]&gt;</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="caching-notes">Caching notes<a class="anchor" aria-label="anchor" href="#caching-notes"></a>
@@ -206,13 +280,27 @@ winner’s category enforcement FTP straight from source:</p>
 <p>Everything above is cached on disk, keyed on method + URL + body:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/zv_cache_info.html">zv_cache_info</a></span><span class="op">(</span><span class="op">)</span>                       <span class="co"># what's stored, how big, how old</span></span>
+<span><span class="co">#&gt; # A tibble: 438 x 3</span></span>
+<span><span class="co">#&gt;    key                              bytes modified           </span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;                            &lt;dbl&gt; &lt;dttm&gt;             </span></span>
+<span><span class="co">#&gt;  1 0353c1c25e47144c3511d321f62ca346  5448 2026-11-23 17:39:45</span></span>
+<span><span class="co">#&gt;  2 03a66ecfaf733d74d06583da5830435b  7333 2026-11-23 17:39:55</span></span>
+<span><span class="co">#&gt;  3 04da0dcf66d1340fa0e78b87f3aed7b0  9909 2026-11-26 11:20:38</span></span>
+<span><span class="co">#&gt;  4 0519a0e82203fb210e92ab9d0e580699   242 2026-11-23 17:39:50</span></span>
+<span><span class="co">#&gt;  5 051e3e81317f08577efea93f200f6aec   243 2026-11-23 17:39:32</span></span>
+<span><span class="co">#&gt;  6 05339a4cd73e6b1046e9d595ebcb7c95  7699 2026-11-23 17:39:27</span></span>
+<span><span class="co">#&gt;  7 0630ebad5f5e2fc74acc93a53e937480  1032 2026-11-26 19:05:30</span></span>
+<span><span class="co">#&gt;  8 0712bed56da98c16c5c3f26d2ed06886  7506 2026-11-23 17:38:58</span></span>
+<span><span class="co">#&gt;  9 07e12faf32becfc7bd8bb8cacbcb869d  4584 2026-11-23 17:39:07</span></span>
+<span><span class="co">#&gt; 10 083f632a752d2f1eb3a08ef76352f5c3  8324 2026-11-23 17:39:45</span></span>
+<span><span class="co">#&gt; # i 428 more rows</span></span>
 <span></span>
 <span><span class="co"># Completed races never change — cache the heavy pulls permanently:</span></span>
 <span><span class="va">res</span>     <span class="op">&lt;-</span> <span class="fu"><a href="../reference/zp_get.html">zp_result</a></span><span class="op">(</span><span class="va">zp</span>, <span class="va">race_id</span>, ttl <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span>
 <span><span class="va">ratings</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/zr_get.html">zr_riders</a></span><span class="op">(</span><span class="va">zr</span>, <span class="va">finishers</span><span class="op">$</span><span class="va">zwid</span>, time <span class="op">=</span> <span class="va">race_start</span>, ttl <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Force-refresh a single call:</span></span>
-<span><span class="fu"><a href="../reference/zr_get.html">zr_rider</a></span><span class="op">(</span><span class="va">zr</span>, <span class="va">winner</span>, ttl <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">winner_now</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/zr_get.html">zr_rider</a></span><span class="op">(</span><span class="va">zr</span>, <span class="va">winner</span>, ttl <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># ...or wipe everything with zv_cache_clear()</span></span></code></pre></div>
 <p>A rider’s ZwiftRacing rating at any past moment is a snapshot away,
@@ -221,7 +309,9 @@ so a rough history is one request per date:</p>
 <code class="sourceCode R"><span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="va">race_start</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">90</span>, <span class="fl">60</span>, <span class="fl">30</span>, <span class="fl">0</span><span class="op">)</span> <span class="op">*</span> <span class="fl">86400</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">dates</span>, <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="../reference/zr_get.html">zr_rider</a></span><span class="op">(</span><span class="va">zr</span>, <span class="va">winner</span>, time <span class="op">=</span> <span class="va">d</span>, parse <span class="op">=</span> <span class="st">"json"</span><span class="op">)</span><span class="op">$</span><span class="va">race</span><span class="op">$</span><span class="va">current</span><span class="op">$</span><span class="va">rating</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">dates</span>, <span class="st">"%Y-%m-%d"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">dates</span>, <span class="st">"%Y-%m-%d"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 2026-08-20 2026-09-19 2026-10-19 2026-11-18 </span></span>
+<span><span class="co">#&gt;   2325.896   2473.067   2519.877   2493.565</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="caveats">Caveats<a class="anchor" aria-label="anchor" href="#caveats"></a>

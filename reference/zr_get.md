@@ -109,7 +109,7 @@ zr_routes(client, ...)
 
 - page:
 
-  Page number (service key) or rider id to start after (user key), or
+  Page number (service key) or rider id to start from (user key), or
   `NULL` for every page.
 
 - route_id:
@@ -130,19 +130,24 @@ A tibble, parsed list, or httr2 response.
 
 ## Details
 
-**What each key reaches.** A user key (the default; Hobby API Access)
-can call `zr_rider()`, `zr_riders()`, `zr_club()`, `zr_club_riders()`,
-`zr_result()`, `zr_zp_result()`, `zr_categories()` and
-`zr_route_weights()`, subject to its tier's per-route limits (some may
-be 0). The rest (`zr_rider_overview()`, `zr_rider_results()`,
+**What each key reaches** (see <https://zwiftracing.app/developer>). A
+Hobby API Access key (the default user key) can call `zr_rider()` (5 a
+minute), `zr_riders()` (2 batch requests every 10 minutes), `zr_club()`
+and `zr_club_riders()` (1 request every 10 minutes), with a daily cap of
+250 rider GETs and 15 POSTs per UTC day. `zr_result()`,
+`zr_zp_result()`, `zr_categories()` and `zr_route_weights()` are for
+event organisers only, with access set up by ZwiftRacing.app directly.
+The rest (`zr_rider_overview()`, `zr_rider_results()`,
 `zr_rider_ranking()`, `zr_rider_velo()`, `zr_rider_power()`,
 `zr_event()`, `zr_routes()`) exist only on the website's v2 routes and
-need a service key.
+need a shared service key; those keys stop working on 1 January 2027,
+and these functions will then be removed.
 
-**Errors.** A route your tier has no allowance for fails at once with
-class `zv_zr_no_access`; a service-only function called with a user key
-fails with class `zv_zr_service_only`. Short rate-limit waits are
-retried; long ones are reported with the time to wait.
+**Errors.** A route your key has no access to fails at once with class
+`zv_zr_no_access`; the daily cap fails with class `zv_zr_daily_limit`; a
+service-only function called with a user key fails with class
+`zv_zr_service_only`. Short rate-limit waits are retried; long ones are
+reported with the time to wait.
 
 ## Functions
 
@@ -185,27 +190,33 @@ retried; long ones are reported with the time to wait.
   service key this flattens the v2 event's pens and adds a `pen` column
   (`position`, `category`, `time`, `wkg*`, ratings, `power.CP`,
   `power.AWC`, ...). With a user key it reads `/api/public/results/:id`
-  and returns its records as they come.
+  and returns its records as they come; that route is for event
+  organisers only, not Hobby keys.
 
 - `zr_zp_result()`: ZwiftPower's view of an event's results, as served
-  by ZwiftRacing.app (`/api/public/zp/:id/results`). User key.
+  by ZwiftRacing.app (`/api/public/zp/:id/results`). Organiser keys
+  only.
 
 - `zr_club()`: Club summary. With a user key this is
-  `/api/public/clubs/:id`, which also carries the first page of riders.
+  `/api/public/clubs/:id`: `clubId`, `name` and the first 1,000 riders
+  that have power data. An unknown club comes back with `clubId` and
+  `name` `NULL` and no riders.
 
-- `zr_club_riders()`: Club members with ratings. Service keys page by
-  number (50 riders a page, 0-indexed; `page = NULL` fetches all). User
-  keys page by rider id (`/api/public/clubs/:id/:riderId` returns riders
-  with a higher id); `page = NULL` follows those pages to the end,
-  otherwise `page` is the rider id to start after (`0` for the first
-  page).
+- `zr_club_riders()`: Club members with ratings (only riders with power
+  data). Service keys page by number (50 riders a page, 0-indexed;
+  `page = NULL` fetches all). User keys page by rider id:
+  `/api/public/clubs/:id/:riderId` returns up to 1,000 riders from that
+  id up, sorted by id. `page = NULL` follows those pages to the end;
+  otherwise `page` is the rider id to start from (`0` for the first
+  page). The club route allows one request every 10 minutes, so a club
+  of more than 1,000 riders stops with the wait.
 
 - `zr_categories()`: The vELO category bands (number, name, min, max) on
-  the 1-1000 scale. User key.
+  the 1-1000 scale. Organiser keys only.
 
 - `zr_route_weights()`: How much each ability (endurance, pursuit,
   sprint, punch, climb, time trial) counts on a route, for a number of
-  `laps` or a `distance` in metres (give one). User key.
+  `laps` or a `distance` in metres (give one). Organiser keys only.
 
 - `zr_routes()`: Route catalogue. Service key only.
 

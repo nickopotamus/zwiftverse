@@ -4,6 +4,19 @@
 
 ### Breaking changes
 
+- ZwiftRacing.app service keys (`zr_client(key_type = "service")`) are
+  deprecated: keys issued before ZwiftRacing.app accounts existed stop
+  working on 1 January 2027. A service client warns once per session.
+  [`zr_rider_results()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md),
+  [`zr_rider_power()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md),
+  [`zr_rider_velo()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md),
+  [`zr_rider_overview()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md),
+  [`zr_rider_ranking()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md),
+  [`zr_event()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md)
+  and
+  [`zr_routes()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md)
+  need one and will be removed after that date.
+
 - ZwiftRacing.app keys now belong to user accounts (Hobby API Access).
   [`zr_client()`](https://nickopotamus.github.io/zwiftverse/reference/zr_client.md)
   treats a key as a user key by default and sends it as `Authorization`
@@ -79,12 +92,34 @@
 
 ### Bug fixes
 
+- [`zr_club_riders()`](https://nickopotamus.github.io/zwiftverse/reference/zr_get.md)
+  with an account key started each page at the last rider of the
+  previous one, repeating that rider. The start id is inclusive, so
+  pages now start at the last id plus one (per
+  zwiftracing.app/developer).
+
+- ZwiftRacing.app’s daily cap (250 rider GETs and 15 POSTs per UTC day)
+  now fails at once with a `zv_zr_daily_limit` error saying when it
+  resets, rather than a misleading “try again in 3600 s” or retries.
+  Rate limits are read from the 429 body when the headers don’t carry
+  them.
+
+- The `zv_zr_no_access` error now says when a route is for event
+  organisers only (results, ZwiftPower results, categories, route factor
+  weights), rather than suggesting a tier problem.
+
 - ZwiftPower text now decodes accented-letter entities, so names such as
   “Müller” come back as “Müller”. All the Latin-1 letters and a few
   Latin Extended-A ones are covered, and unknown entity names are left
   as they are.
 
 ### Documentation
+
+- The two vignettes are now pre-rendered from live data, so the website
+  shows real output and figures. `vignettes/precompute.R` knits each
+  `vignettes/*.Rmd.orig` into the `.Rmd` that is shipped; riders are
+  pseudonymised while knitting (names, rider ids and team names), and
+  the run fails if any real id or name reaches the output.
 
 - README explains where each credential comes from, including how to ask
   ZwiftRacing.app for an API key, and acknowledges zpdatafetch and

@@ -65,6 +65,12 @@
 
     
     
+<blockquote>
+<p><strong>Note:</strong> this page was rendered from live data. Rider
+names, rider ids and team names in the output have been replaced with
+pseudonyms (“Rider 12”, “Team A”, ids from 100000001 up); everything
+else is as the APIs returned it.</p>
+</blockquote>
 <p><strong>Question:</strong> before a race, who in my pen is likely to
 get up the big climb fastest, and how long will it take them?</p>
 <p>The recipe uses all three APIs:</p>
@@ -105,13 +111,22 @@ subgroup (pen) has its own id:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/zwift_get.html">zwift_event_subgroups</a></span><span class="op">(</span><span class="va">za</span>, <span class="va">event_id</span><span class="op">)</span></span>
 <span><span class="va">pens</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">subgroupLabel</span>, <span class="va">eventSubgroupStart</span>, <span class="va">totalEntrantCount</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 5 x 4</span></span>
+<span><span class="co">#&gt;        id subgroupLabel eventSubgroupStart           totalEntrantCount</span></span>
+<span><span class="co">#&gt;     &lt;int&gt; &lt;chr&gt;         &lt;chr&gt;                                    &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1 7500062 A             2026-11-24T06:01:00.000+0000                23</span></span>
+<span><span class="co">#&gt; 2 7500059 B             2026-11-24T06:02:00.000+0000                62</span></span>
+<span><span class="co">#&gt; 3 7500060 C             2026-11-24T06:03:00.000+0000                49</span></span>
+<span><span class="co">#&gt; 4 7500061 D             2026-11-24T06:04:00.000+0000                29</span></span>
+<span><span class="co">#&gt; 5 7500058 E             2026-11-24T06:00:00.000+0000                 2</span></span>
 <span></span>
 <span><span class="va">pen_id</span> <span class="op">&lt;-</span> <span class="va">pens</span><span class="op">$</span><span class="va">id</span><span class="op">[</span><span class="va">pens</span><span class="op">$</span><span class="va">subgroupLabel</span> <span class="op">==</span> <span class="va">pen</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">entrants</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/zwift_get.html">zwift_subgroup_entrants</a></span><span class="op">(</span><span class="va">za</span>, <span class="va">pen_id</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>zwid <span class="op">=</span> <span class="va">id</span>, rider <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">firstName</span>, <span class="va">lastName</span><span class="op">)</span>,</span>
 <span>            weight_kg <span class="op">=</span> <span class="va">weight</span> <span class="op">/</span> <span class="fl">1000</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">entrants</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">entrants</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 62</span></span></code></pre></div>
 <p>ZwiftPower’s sign-up list adds the team and ZwiftPower’s own 5- and
 20-minute bests. It labels pens 1–5 rather than A–E:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -124,7 +139,24 @@ subgroup (pen) has its own id:</p>
 <span>            zp_wkg5 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">cp_300_wkg</span><span class="op">)</span>, zp_wkg20 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">cp_1200_wkg</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">field</span> <span class="op">&lt;-</span> <span class="va">entrants</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">zp_signup</span>, by <span class="op">=</span> <span class="st">"zwid"</span><span class="op">)</span></span>
-<span><span class="va">field</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">team</span>, sort <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">field</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">team</span>, sort <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 14 x 2</span></span>
+<span><span class="co">#&gt;    team         n</span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;    &lt;int&gt;</span></span>
+<span><span class="co">#&gt;  1 "Team C"    10</span></span>
+<span><span class="co">#&gt;  2 "Team A"     9</span></span>
+<span><span class="co">#&gt;  3 "Team B"     9</span></span>
+<span><span class="co">#&gt;  4 "Team F"     9</span></span>
+<span><span class="co">#&gt;  5 "Team D"     5</span></span>
+<span><span class="co">#&gt;  6 "Team G"     5</span></span>
+<span><span class="co">#&gt;  7 "Team I"     4</span></span>
+<span><span class="co">#&gt;  8 "Team K"     4</span></span>
+<span><span class="co">#&gt;  9 "Team H"     2</span></span>
+<span><span class="co">#&gt; 10 ""           1</span></span>
+<span><span class="co">#&gt; 11 "Team E"     1</span></span>
+<span><span class="co">#&gt; 12 "Team J"     1</span></span>
+<span><span class="co">#&gt; 13 "Team L"     1</span></span>
+<span><span class="co">#&gt; 14 "Team M"     1</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="how-wkg-becomes-time-on-this-climb">2. How w/kg becomes time on this climb<a class="anchor" aria-label="anchor" href="#how-wkg-becomes-time-on-this-climb"></a>
@@ -141,13 +173,19 @@ riders have set on the segment: elapsed time and average w/kg.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">elapsed</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="va">wkg</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">team_efforts</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">team_efforts</span><span class="op">$</span><span class="va">elapsed</span> <span class="op">/</span> <span class="fl">60</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 215</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">team_efforts</span><span class="op">$</span><span class="va">elapsed</span> <span class="op">/</span> <span class="fl">60</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
+<span><span class="co">#&gt;   18.65   24.43   27.89   29.03   32.76   56.83</span></span></code></pre></div>
 <p>On a long climb, time falls as a power law of w/kg. A straight line
 on log–log axes captures it:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">climb_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">elapsed</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">wkg</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">team_efforts</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">climb_fit</span><span class="op">)</span><span class="op">$</span><span class="va">r.squared</span></span>
+<span><span class="co">#&gt; [1] 0.9582186</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">climb_fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; (Intercept)    log(wkg) </span></span>
+<span><span class="co">#&gt;   8.2665703  -0.7555259</span></span>
 <span></span>
 <span><span class="co"># time (s) for a given average w/kg on this segment</span></span>
 <span><span class="va">climb_time</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">wkg</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">climb_fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>wkg <span class="op">=</span> <span class="va">wkg</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -159,6 +197,9 @@ on log–log axes captures it:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Average w/kg on segment (log)"</span>, y <span class="op">=</span> <span class="st">"Time (min, log)"</span>,</span>
 <span>       title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Segment %d: team %d's best efforts"</span>, <span class="va">segment_id</span>, <span class="va">team_id</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="figures/climb-prediction-climb-model-1.png" alt="plot of chunk climb-model"><div class="figcaption">plot of chunk climb-model</div>
+</div>
 <p>The exponent is shallower than −1: doubling w/kg doesn’t halve the
 time, because rolling resistance and air drag don’t scale with power
 (and race efforts include some drafting).</p>
@@ -177,7 +218,8 @@ batch request:</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">field</span> <span class="op">&lt;-</span> <span class="va">field</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="fu">zr_points</span><span class="op">(</span><span class="va">field</span><span class="op">$</span><span class="va">zwid</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"zwid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">field</span><span class="op">$</span><span class="va">zr_wkg20</span><span class="op">)</span><span class="op">)</span>   <span class="co"># entrants with a ZwiftRacing curve</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">field</span><span class="op">$</span><span class="va">zr_wkg20</span><span class="op">)</span><span class="op">)</span>   <span class="co"># entrants with a ZwiftRacing curve</span></span>
+<span><span class="co">#&gt; [1] 62</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="from-a-power-curve-to-a-climb-time">4. From a power curve to a climb time<a class="anchor" aria-label="anchor" href="#from-a-power-curve-to-a-climb-time"></a>
@@ -221,7 +263,9 @@ than today’s curve describes:</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>frac <span class="op">=</span> <span class="va">wkg</span> <span class="op">/</span> <span class="fu">sustainable</span><span class="op">(</span><span class="va">zr_wkg5</span>, <span class="va">zr_wkg20</span>, <span class="va">elapsed</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">cal</span><span class="op">$</span><span class="va">frac</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">k</span>, <span class="fl">3</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">cal</span><span class="op">$</span><span class="va">frac</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">k</span>, <span class="fl">3</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">cal</span><span class="op">$</span><span class="va">frac</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      n      k     sd </span></span>
+<span><span class="co">#&gt; 22.000  0.924  0.130</span></span></code></pre></div>
 <p>How good are the predictions? Leave each effort out, re-estimate
 <em>k</em> from the rest, and predict it:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -233,6 +277,10 @@ than today’s curve describes:</p>
 <span>            bias_s <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">loo</span> <span class="op">-</span> <span class="va">elapsed</span><span class="op">)</span>,</span>
 <span>            mae_s  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">loo</span> <span class="op">-</span> <span class="va">elapsed</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>            mape   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">loo</span> <span class="op">-</span> <span class="va">elapsed</span><span class="op">)</span> <span class="op">/</span> <span class="va">elapsed</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 x 4</span></span>
+<span><span class="co">#&gt;       n bias_s mae_s  mape</span></span>
+<span><span class="co">#&gt;   &lt;int&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1    22  -34.9  193. 0.110</span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">cal</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">elapsed</span> <span class="op">/</span> <span class="fl">60</span>, <span class="va">loo</span> <span class="op">/</span> <span class="fl">60</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_abline</a></span><span class="op">(</span>linetype <span class="op">=</span> <span class="fl">2</span>, colour <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -241,6 +289,9 @@ than today’s curve describes:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Actual time (min)"</span>, y <span class="op">=</span> <span class="st">"Predicted time (min, leave-one-out)"</span>,</span>
 <span>       title <span class="op">=</span> <span class="st">"Reference team: predicted vs actual, last 12 months"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="figures/climb-prediction-validate-1.png" alt="plot of chunk validate"><div class="figcaption">plot of chunk validate</div>
+</div>
 <p>Expect individual predictions to be good to roughly the MAPE above —
 riders differ a lot in how hard they actually go on a race climb — but
 the <em>ordering</em> of a pen is more robust than any single time.</p>
@@ -262,10 +313,76 @@ calibrated <em>k</em>:</p>
 <span><span class="va">preds</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">rider</span>, <span class="va">team</span>, <span class="va">zr_wkg20</span>, <span class="va">zr_min</span>, <span class="va">zp_min</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/where.html" class="external-link">where</a></span><span class="op">(</span><span class="va">is.numeric</span><span class="op">)</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span>n <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span>n <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 62 x 5</span></span>
+<span><span class="co">#&gt;    rider    team     zr_wkg20 zr_min zp_min</span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;    &lt;chr&gt;       &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1 Rider 13 "Team C"      4.3   22.9   23  </span></span>
+<span><span class="co">#&gt;  2 Rider 48 "Team F"      4.3   22.9   22.9</span></span>
+<span><span class="co">#&gt;  3 Rider 31 "Team B"      4.3   23.1   23  </span></span>
+<span><span class="co">#&gt;  4 Rider 14 "Team A"      4.2   23.3   24.3</span></span>
+<span><span class="co">#&gt;  5 Rider 33 "Team C"      4.2   23.4   23  </span></span>
+<span><span class="co">#&gt;  6 Rider 39 "Team K"      4.2   23.4   23.4</span></span>
+<span><span class="co">#&gt;  7 Rider 25 "Team A"      4.2   23.4   23.4</span></span>
+<span><span class="co">#&gt;  8 Rider 57 "Team C"      4.2   23.5   23.4</span></span>
+<span><span class="co">#&gt;  9 Rider 42 "Team F"      4.2   23.6   23.5</span></span>
+<span><span class="co">#&gt; 10 Rider 28 "Team D"      4.1   23.6   23.8</span></span>
+<span><span class="co">#&gt; 11 Rider 29 "Team I"      4.2   23.6   23.4</span></span>
+<span><span class="co">#&gt; 12 Rider 6  "Team F"      4.1   23.7   25.3</span></span>
+<span><span class="co">#&gt; 13 Rider 51 "Team F"      4.1   23.7   24.3</span></span>
+<span><span class="co">#&gt; 14 Rider 21 "Team F"      4.1   23.7   23.9</span></span>
+<span><span class="co">#&gt; 15 Rider 54 "Team I"      4.1   23.7   23.8</span></span>
+<span><span class="co">#&gt; 16 Rider 11 "Team H"      4.1   23.8   23.8</span></span>
+<span><span class="co">#&gt; 17 Rider 45 "Team A"      4.1   23.8   24.9</span></span>
+<span><span class="co">#&gt; 18 Rider 10 "Team B"      4.1   23.8   23.4</span></span>
+<span><span class="co">#&gt; 19 Rider 20 "Team A"      4.1   23.8   24.3</span></span>
+<span><span class="co">#&gt; 20 Rider 34 "Team B"      4.1   24     23.8</span></span>
+<span><span class="co">#&gt; 21 Rider 8  "Team L"      4     24     24.3</span></span>
+<span><span class="co">#&gt; 22 Rider 7  "Team G"      4     24.1   23  </span></span>
+<span><span class="co">#&gt; 23 Rider 49 "Team B"      4.1   24.1   24  </span></span>
+<span><span class="co">#&gt; 24 Rider 44 "Team F"      4     24.2   24.8</span></span>
+<span><span class="co">#&gt; 25 Rider 58 "Team K"      4     24.2   24.3</span></span>
+<span><span class="co">#&gt; 26 Rider 36 "Team G"      4     24.2   24.3</span></span>
+<span><span class="co">#&gt; 27 Rider 55 "Team K"      4     24.3   24.3</span></span>
+<span><span class="co">#&gt; 28 Rider 38 "Team A"      4     24.4   24.3</span></span>
+<span><span class="co">#&gt; 29 Rider 62 "Team M"      4     24.4   24.4</span></span>
+<span><span class="co">#&gt; 30 Rider 23 "Team B"      3.9   24.5   24.8</span></span>
+<span><span class="co">#&gt; 31 Rider 37 "Team B"      4     24.5   24.3</span></span>
+<span><span class="co">#&gt; 32 Rider 19 "Team A"      3.9   24.5   23  </span></span>
+<span><span class="co">#&gt; 33 Rider 56 "Team D"      3.9   24.7   24.8</span></span>
+<span><span class="co">#&gt; 34 Rider 53 "Team F"      3.9   24.7   24.8</span></span>
+<span><span class="co">#&gt; 35 Rider 41 "Team D"      3.9   24.8   24.8</span></span>
+<span><span class="co">#&gt; 36 Rider 1  "Team F"      3.9   24.8   24.8</span></span>
+<span><span class="co">#&gt; 37 Rider 16 "Team G"      3.9   24.8   25.4</span></span>
+<span><span class="co">#&gt; 38 Rider 18 "Team B"      3.9   24.8   24.8</span></span>
+<span><span class="co">#&gt; 39 Rider 12 "Team B"      3.9   24.9   24.8</span></span>
+<span><span class="co">#&gt; 40 Rider 52 "Team A"      3.9   25     24.8</span></span>
+<span><span class="co">#&gt; 41 Rider 26 "Team G"      3.8   25.2   25.4</span></span>
+<span><span class="co">#&gt; 42 Rider 46 "Team J"      3.8   25.3   24.8</span></span>
+<span><span class="co">#&gt; 43 Rider 32 "Team F"      3.8   25.4   25.2</span></span>
+<span><span class="co">#&gt; 44 Rider 43 "Team D"      3.8   25.4   25.2</span></span>
+<span><span class="co">#&gt; 45 Rider 9  "Team C"      3.8   25.5   25.2</span></span>
+<span><span class="co">#&gt; 46 Rider 2  "Team C"      3.8   25.6   25.3</span></span>
+<span><span class="co">#&gt; 47 Rider 61 "Team C"      3.8   25.6   25.9</span></span>
+<span><span class="co">#&gt; 48 Rider 35 "Team B"      3.7   25.7   25.9</span></span>
+<span><span class="co">#&gt; 49 Rider 60 "Team A"      3.7   25.8   25.8</span></span>
+<span><span class="co">#&gt; 50 Rider 22 "Team D"      3.7   25.9   25.8</span></span>
+<span><span class="co">#&gt; 51 Rider 3  ""            3.7   26     25.9</span></span>
+<span><span class="co">#&gt; 52 Rider 47 "Team C"      3.6   26.2   26.4</span></span>
+<span><span class="co">#&gt; 53 Rider 27 "Team G"      3.6   26.2   26.4</span></span>
+<span><span class="co">#&gt; 54 Rider 50 "Team H"      3.6   26.3   26.4</span></span>
+<span><span class="co">#&gt; 55 Rider 40 "Team K"      3.6   26.3   26.3</span></span>
+<span><span class="co">#&gt; 56 Rider 30 "Team C"      3.6   26.3   28  </span></span>
+<span><span class="co">#&gt; 57 Rider 59 "Team I"      3.6   26.4   27.1</span></span>
+<span><span class="co">#&gt; 58 Rider 24 "Team A"      3.5   27     26.9</span></span>
+<span><span class="co">#&gt; 59 Rider 15 "Team C"      3.4   27.7   27.7</span></span>
+<span><span class="co">#&gt; 60 Rider 5  "Team E"      3.4   27.8   27.6</span></span>
+<span><span class="co">#&gt; 61 Rider 17 "Team I"      3.3   28     28.2</span></span>
+<span><span class="co">#&gt; 62 Rider 4  "Team C"      3.2   29.3   29.8</span></span></code></pre></div>
 <p>How well do the two sources agree?</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">preds</span>, <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">zr_min</span>, <span class="va">zp_min</span>, use <span class="op">=</span> <span class="st">"complete.obs"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.9400269</span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">preds</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">zp_min</span>, <span class="va">zr_min</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_abline</a></span><span class="op">(</span>linetype <span class="op">=</span> <span class="fl">2</span>, colour <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -273,6 +390,9 @@ calibrated <em>k</em>:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Predicted from ZwiftPower sign-up numbers (min)"</span>,</span>
 <span>       y <span class="op">=</span> <span class="st">"Predicted from ZwiftRacing curve (min)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="figures/climb-prediction-compare-sources-1.png" alt="plot of chunk compare-sources"><div class="figcaption">plot of chunk compare-sources</div>
+</div>
 <p>Finally, put the pen in context: where would each entrant’s predicted
 time sit among the reference team’s efforts on this climb over the last
 year?</p>
@@ -282,7 +402,8 @@ year?</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_histogram</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">elapsed</span> <span class="op">/</span> <span class="fl">60</span><span class="op">)</span>, binwidth <span class="op">=</span> <span class="fl">1</span>, fill <span class="op">=</span> <span class="st">"grey80"</span>,</span>
 <span>                 data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">team_efforts</span>, <span class="va">when</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.time</a></span><span class="op">(</span><span class="op">)</span> <span class="op">-</span> <span class="fl">365</span> <span class="op">*</span> <span class="fl">86400</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_rug.html" class="external-link">geom_rug</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">best_min</span>, colour <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/coalesce.html" class="external-link">coalesce</a></span><span class="op">(</span><span class="va">team</span> <span class="op">==</span> <span class="va">team_name</span>, <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">preds</span>,</span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_rug.html" class="external-link">geom_rug</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">best_min</span>, colour <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/coalesce.html" class="external-link">coalesce</a></span><span class="op">(</span><span class="va">team</span> <span class="op">==</span> <span class="va">team_name</span>, <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>           data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">preds</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/coalesce.html" class="external-link">coalesce</a></span><span class="op">(</span><span class="va">team</span> <span class="op">==</span> <span class="va">team_name</span>, <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>,   <span class="co"># team on top</span></span>
 <span>           linewidth <span class="op">=</span> <span class="fl">1</span>, length <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grid/unit.html" class="external-link">unit</a></span><span class="op">(</span><span class="fl">0.08</span>, <span class="st">"npc"</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`TRUE` <span class="op">=</span> <span class="st">"firebrick"</span>, `FALSE` <span class="op">=</span> <span class="st">"steelblue"</span><span class="op">)</span>,</span>
 <span>                      labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`TRUE` <span class="op">=</span> <span class="va">team_name</span>, `FALSE` <span class="op">=</span> <span class="st">"Other entrants"</span><span class="op">)</span>,</span>
@@ -290,6 +411,9 @@ year?</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Time up the climb (min)"</span>,</span>
 <span>       y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s efforts, last 12 months"</span>, <span class="va">team_name</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="figures/climb-prediction-context-1.png" alt="plot of chunk context"><div class="figcaption">plot of chunk context</div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="caveats">Caveats<a class="anchor" aria-label="anchor" href="#caveats"></a>

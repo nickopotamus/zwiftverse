@@ -1,5 +1,10 @@
 # Predicting a pen's times up a KOM
 
+> **Note:** this page was rendered from live data. Rider names, rider
+> ids and team names in the output have been replaced with pseudonyms
+> (“Rider 12”, “Team A”, ids from 100000001 up); everything else is as
+> the APIs returned it.
+
 **Question:** before a race, who in my pen is likely to get up the big
 climb fastest, and how long will it take them?
 
@@ -42,6 +47,14 @@ subgroup (pen) has its own id:
 
 pens <- zwift_event_subgroups(za, event_id)
 pens |> select(id, subgroupLabel, eventSubgroupStart, totalEntrantCount)
+#> # A tibble: 5 x 4
+#>        id subgroupLabel eventSubgroupStart           totalEntrantCount
+#>     <int> <chr>         <chr>                                    <int>
+#> 1 7500062 A             2026-11-24T06:01:00.000+0000                23
+#> 2 7500059 B             2026-11-24T06:02:00.000+0000                62
+#> 3 7500060 C             2026-11-24T06:03:00.000+0000                49
+#> 4 7500061 D             2026-11-24T06:04:00.000+0000                29
+#> 5 7500058 E             2026-11-24T06:00:00.000+0000                 2
 
 pen_id <- pens$id[pens$subgroupLabel == pen]
 
@@ -49,6 +62,7 @@ entrants <- zwift_subgroup_entrants(za, pen_id) |>
   transmute(zwid = id, rider = paste(firstName, lastName),
             weight_kg = weight / 1000)
 nrow(entrants)
+#> [1] 62
 ```
 
 ZwiftPower’s sign-up list adds the team and ZwiftPower’s own 5- and
@@ -66,6 +80,23 @@ zp_signup <- zp_signups(zp, event_id) |>
 
 field <- entrants |> left_join(zp_signup, by = "zwid")
 field |> count(team, sort = TRUE)
+#> # A tibble: 14 x 2
+#>    team         n
+#>    <chr>    <int>
+#>  1 "Team C"    10
+#>  2 "Team A"     9
+#>  3 "Team B"     9
+#>  4 "Team F"     9
+#>  5 "Team D"     5
+#>  6 "Team G"     5
+#>  7 "Team I"     4
+#>  8 "Team K"     4
+#>  9 "Team H"     2
+#> 10 ""           1
+#> 11 "Team E"     1
+#> 12 "Team J"     1
+#> 13 "Team L"     1
+#> 14 "Team M"     1
 ```
 
 ## 2. How w/kg becomes time on this climb
@@ -85,7 +116,10 @@ team_efforts <- zp_segment_standings(zp, segment_id, team_id) |>
   filter(elapsed > 0, wkg > 0)
 
 nrow(team_efforts)
+#> [1] 215
 summary(team_efforts$elapsed / 60)
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#>   18.65   24.43   27.89   29.03   32.76   56.83
 ```
 
 On a long climb, time falls as a power law of w/kg. A straight line on
@@ -95,7 +129,10 @@ log–log axes captures it:
 
 climb_fit <- lm(log(elapsed) ~ log(wkg), data = team_efforts)
 summary(climb_fit)$r.squared
+#> [1] 0.9582186
 coef(climb_fit)
+#> (Intercept)    log(wkg) 
+#>   8.2665703  -0.7555259
 
 # time (s) for a given average w/kg on this segment
 climb_time <- function(wkg) exp(predict(climb_fit, data.frame(wkg = wkg)))
@@ -108,6 +145,10 @@ ggplot(team_efforts, aes(wkg, elapsed / 60)) +
        title = sprintf("Segment %d: team %d's best efforts", segment_id, team_id)) +
   theme_minimal()
 ```
+
+![plot of chunk climb-model](figures/climb-prediction-climb-model-1.png)
+
+plot of chunk climb-model
 
 The exponent is shallower than −1: doubling w/kg doesn’t halve the time,
 because rolling resistance and air drag don’t scale with power (and race
@@ -130,6 +171,7 @@ zr_points <- function(ids) {
 
 field <- field |> left_join(zr_points(field$zwid), by = "zwid")
 sum(!is.na(field$zr_wkg20))   # entrants with a ZwiftRacing curve
+#> [1] 62
 ```
 
 ## 4. From a power curve to a climb time
@@ -181,6 +223,8 @@ cal <- team_efforts |>
 
 k <- median(cal$frac)
 c(n = nrow(cal), k = round(k, 3), sd = round(sd(cal$frac), 3))
+#>      n      k     sd 
+#> 22.000  0.924  0.130
 ```
 
 How good are the predictions? Leave each effort out, re-estimate *k*
@@ -196,6 +240,10 @@ cal |>
             bias_s = mean(loo - elapsed),
             mae_s  = mean(abs(loo - elapsed)),
             mape   = mean(abs(loo - elapsed) / elapsed))
+#> # A tibble: 1 x 4
+#>       n bias_s mae_s  mape
+#>   <int>  <dbl> <dbl> <dbl>
+#> 1    22  -34.9  193. 0.110
 
 ggplot(cal, aes(elapsed / 60, loo / 60)) +
   geom_abline(linetype = 2, colour = "grey50") +
@@ -205,6 +253,10 @@ ggplot(cal, aes(elapsed / 60, loo / 60)) +
        title = "Reference team: predicted vs actual, last 12 months") +
   theme_minimal()
 ```
+
+![plot of chunk validate](figures/climb-prediction-validate-1.png)
+
+plot of chunk validate
 
 Expect individual predictions to be good to roughly the MAPE above —
 riders differ a lot in how hard they actually go on a race climb — but
@@ -229,6 +281,71 @@ preds |>
   select(rider, team, zr_wkg20, zr_min, zp_min) |>
   mutate(across(where(is.numeric), \(x) round(x, 1))) |>
   print(n = Inf)
+#> # A tibble: 62 x 5
+#>    rider    team     zr_wkg20 zr_min zp_min
+#>    <chr>    <chr>       <dbl>  <dbl>  <dbl>
+#>  1 Rider 13 "Team C"      4.3   22.9   23  
+#>  2 Rider 48 "Team F"      4.3   22.9   22.9
+#>  3 Rider 31 "Team B"      4.3   23.1   23  
+#>  4 Rider 14 "Team A"      4.2   23.3   24.3
+#>  5 Rider 33 "Team C"      4.2   23.4   23  
+#>  6 Rider 39 "Team K"      4.2   23.4   23.4
+#>  7 Rider 25 "Team A"      4.2   23.4   23.4
+#>  8 Rider 57 "Team C"      4.2   23.5   23.4
+#>  9 Rider 42 "Team F"      4.2   23.6   23.5
+#> 10 Rider 28 "Team D"      4.1   23.6   23.8
+#> 11 Rider 29 "Team I"      4.2   23.6   23.4
+#> 12 Rider 6  "Team F"      4.1   23.7   25.3
+#> 13 Rider 51 "Team F"      4.1   23.7   24.3
+#> 14 Rider 21 "Team F"      4.1   23.7   23.9
+#> 15 Rider 54 "Team I"      4.1   23.7   23.8
+#> 16 Rider 11 "Team H"      4.1   23.8   23.8
+#> 17 Rider 45 "Team A"      4.1   23.8   24.9
+#> 18 Rider 10 "Team B"      4.1   23.8   23.4
+#> 19 Rider 20 "Team A"      4.1   23.8   24.3
+#> 20 Rider 34 "Team B"      4.1   24     23.8
+#> 21 Rider 8  "Team L"      4     24     24.3
+#> 22 Rider 7  "Team G"      4     24.1   23  
+#> 23 Rider 49 "Team B"      4.1   24.1   24  
+#> 24 Rider 44 "Team F"      4     24.2   24.8
+#> 25 Rider 58 "Team K"      4     24.2   24.3
+#> 26 Rider 36 "Team G"      4     24.2   24.3
+#> 27 Rider 55 "Team K"      4     24.3   24.3
+#> 28 Rider 38 "Team A"      4     24.4   24.3
+#> 29 Rider 62 "Team M"      4     24.4   24.4
+#> 30 Rider 23 "Team B"      3.9   24.5   24.8
+#> 31 Rider 37 "Team B"      4     24.5   24.3
+#> 32 Rider 19 "Team A"      3.9   24.5   23  
+#> 33 Rider 56 "Team D"      3.9   24.7   24.8
+#> 34 Rider 53 "Team F"      3.9   24.7   24.8
+#> 35 Rider 41 "Team D"      3.9   24.8   24.8
+#> 36 Rider 1  "Team F"      3.9   24.8   24.8
+#> 37 Rider 16 "Team G"      3.9   24.8   25.4
+#> 38 Rider 18 "Team B"      3.9   24.8   24.8
+#> 39 Rider 12 "Team B"      3.9   24.9   24.8
+#> 40 Rider 52 "Team A"      3.9   25     24.8
+#> 41 Rider 26 "Team G"      3.8   25.2   25.4
+#> 42 Rider 46 "Team J"      3.8   25.3   24.8
+#> 43 Rider 32 "Team F"      3.8   25.4   25.2
+#> 44 Rider 43 "Team D"      3.8   25.4   25.2
+#> 45 Rider 9  "Team C"      3.8   25.5   25.2
+#> 46 Rider 2  "Team C"      3.8   25.6   25.3
+#> 47 Rider 61 "Team C"      3.8   25.6   25.9
+#> 48 Rider 35 "Team B"      3.7   25.7   25.9
+#> 49 Rider 60 "Team A"      3.7   25.8   25.8
+#> 50 Rider 22 "Team D"      3.7   25.9   25.8
+#> 51 Rider 3  ""            3.7   26     25.9
+#> 52 Rider 47 "Team C"      3.6   26.2   26.4
+#> 53 Rider 27 "Team G"      3.6   26.2   26.4
+#> 54 Rider 50 "Team H"      3.6   26.3   26.4
+#> 55 Rider 40 "Team K"      3.6   26.3   26.3
+#> 56 Rider 30 "Team C"      3.6   26.3   28  
+#> 57 Rider 59 "Team I"      3.6   26.4   27.1
+#> 58 Rider 24 "Team A"      3.5   27     26.9
+#> 59 Rider 15 "Team C"      3.4   27.7   27.7
+#> 60 Rider 5  "Team E"      3.4   27.8   27.6
+#> 61 Rider 17 "Team I"      3.3   28     28.2
+#> 62 Rider 4  "Team C"      3.2   29.3   29.8
 ```
 
 How well do the two sources agree?
@@ -236,6 +353,7 @@ How well do the two sources agree?
 ``` r
 
 with(preds, cor(zr_min, zp_min, use = "complete.obs"))
+#> [1] 0.9400269
 
 ggplot(preds, aes(zp_min, zr_min)) +
   geom_abline(linetype = 2, colour = "grey50") +
@@ -244,6 +362,11 @@ ggplot(preds, aes(zp_min, zr_min)) +
        y = "Predicted from ZwiftRacing curve (min)") +
   theme_minimal()
 ```
+
+![plot of chunk
+compare-sources](figures/climb-prediction-compare-sources-1.png)
+
+plot of chunk compare-sources
 
 Finally, put the pen in context: where would each entrant’s predicted
 time sit among the reference team’s efforts on this climb over the last
@@ -256,7 +379,8 @@ team_name <- zp_segment_standings(zp, segment_id, team_id) |> pull(tname) |> fir
 ggplot() +
   geom_histogram(aes(elapsed / 60), binwidth = 1, fill = "grey80",
                  data = filter(team_efforts, when > Sys.time() - 365 * 86400)) +
-  geom_rug(aes(best_min, colour = coalesce(team == team_name, FALSE)), data = preds,
+  geom_rug(aes(best_min, colour = coalesce(team == team_name, FALSE)),
+           data = arrange(preds, coalesce(team == team_name, FALSE)),   # team on top
            linewidth = 1, length = unit(0.08, "npc"), na.rm = TRUE) +
   scale_colour_manual(values = c(`TRUE` = "firebrick", `FALSE` = "steelblue"),
                       labels = c(`TRUE` = team_name, `FALSE` = "Other entrants"),
@@ -265,6 +389,10 @@ ggplot() +
        y = sprintf("%s efforts, last 12 months", team_name)) +
   theme_minimal()
 ```
+
+![plot of chunk context](figures/climb-prediction-context-1.png)
+
+plot of chunk context
 
 ## Caveats
 
