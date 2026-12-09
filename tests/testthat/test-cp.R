@@ -160,3 +160,42 @@ test_that("zv_signups_cp stops asking ZwiftRacing once results are blocked", {
   expect_true(all(out$source == "zwiftpower_fit"))
   expect_equal(sum(grepl("/api/public/results/", seen$urls)), 1)
 })
+
+zwift_routes <- c(`/api/events/subgroups/entrants/` = "zwift/subgroup_entrants",
+                  `/api/events/\\d+` = "zwift/event",
+                  `critical_power_profile` = "zp/power_curve")
+
+test_that("zv_entrants_cp takes the field from Zwift and fits every rider", {
+  seen <- mock_apis(routes = zwift_routes)
+  ent <- jsonlite::read_json(test_path("fixtures", "zwift", "subgroup_entrants.json"))
+  out <- zv_entrants_cp(fake_zwift(), fake_zp(), 1000039, progress = FALSE)
+  expect_equal(nrow(out), length(unique(vapply(ent, `[[`, 0, "id"))))
+  expect_equal(unique(out$pen), "E")
+  expect_true(all(out$source == "zwiftpower_fit"))
+  expect_false(any(grepl("eventSecret", seen$urls)))
+})
+
+test_that("zv_entrants_cp sends the event secret and checks the pen", {
+  seen <- mock_apis(routes = zwift_routes)
+  out <- zv_entrants_cp(fake_zwift(), fake_zp(), 1000039, pen = "e",
+                        event_secret = "s3cret", progress = FALSE)
+  expect_gt(nrow(out), 0)
+  zw <- seen$urls[grepl("/api/events/", seen$urls)]
+  expect_true(all(grepl("eventSecret=s3cret", zw)))
+  expect_error(zv_entrants_cp(fake_zwift(), fake_zp(), 1000039, pen = "C", progress = FALSE),
+               "no pen C")
+})
+
+test_that("zv_entrants_cp_json gives name, athleteId, cp and wPrime per rider", {
+  mock_apis(routes = zwift_routes)
+  tbl  <- zv_entrants_cp(fake_zwift(), fake_zp(), 1000039, progress = FALSE)
+  json <- zv_entrants_cp_json(fake_zwift(), fake_zp(), 1000039, progress = FALSE)
+  got <- jsonlite::fromJSON(json)
+  expect_named(got, c("name", "athleteId", "cp", "wPrime"))
+  expect_equal(got$athleteId, tbl$zwid)
+  expect_equal(got$cp, round(tbl$cp))
+
+  f <- withr::local_tempfile(fileext = ".json")
+  zv_entrants_cp_json(fake_zwift(), fake_zp(), 1000039, file = f, progress = FALSE)
+  expect_equal(jsonlite::read_json(f, simplifyVector = TRUE), got)
+})

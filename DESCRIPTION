@@ -19,11 +19,11 @@ Depends:
 Imports:
     dplyr,
     httr2,
+    jsonlite,
     rlang,
     tibble
 Suggests:
     ggplot2,
-    jsonlite,
     knitr,
     pkgdown,
     rmarkdown,
