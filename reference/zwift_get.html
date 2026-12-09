@@ -48,6 +48,8 @@
 <span></span>
 <span><span class="fu">zwift_profile</span><span class="op">(</span><span class="va">auth</span>, rider_id <span class="op">=</span> <span class="st">"me"</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu">zwift_power_profile</span><span class="op">(</span><span class="va">auth</span>, parse <span class="op">=</span> <span class="st">"tbl"</span>, ttl <span class="op">=</span> <span class="fu">.zv_ttl</span><span class="op">(</span><span class="st">"zwift"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu">zwift_activities</span><span class="op">(</span></span>
 <span>  <span class="va">auth</span>,</span>
 <span>  rider_id <span class="op">=</span> <span class="st">"me"</span>,</span>
@@ -79,9 +81,15 @@
 <span></span>
 <span><span class="fu">zwift_rideons</span><span class="op">(</span><span class="va">auth</span>, <span class="va">rider_id</span>, <span class="va">activity_id</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">zwift_event</span><span class="op">(</span><span class="va">auth</span>, <span class="va">event_id</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">zwift_event</span><span class="op">(</span><span class="va">auth</span>, <span class="va">event_id</span>, event_secret <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">zwift_event_subgroups</span><span class="op">(</span><span class="va">auth</span>, <span class="va">event_id</span>, parse <span class="op">=</span> <span class="st">"tbl"</span>, ttl <span class="op">=</span> <span class="fu">.zv_ttl</span><span class="op">(</span><span class="st">"zwift"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">zwift_event_subgroups</span><span class="op">(</span></span>
+<span>  <span class="va">auth</span>,</span>
+<span>  <span class="va">event_id</span>,</span>
+<span>  event_secret <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  parse <span class="op">=</span> <span class="st">"tbl"</span>,</span>
+<span>  ttl <span class="op">=</span> <span class="fu">.zv_ttl</span><span class="op">(</span><span class="st">"zwift"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">zwift_subgroup_results</span><span class="op">(</span></span>
 <span>  <span class="va">auth</span>,</span>
@@ -100,6 +108,7 @@
 <span>  participation <span class="op">=</span> <span class="st">"signed_up"</span>,</span>
 <span>  start <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  limit <span class="op">=</span> <span class="cn">Inf</span>,</span>
+<span>  event_secret <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parse <span class="op">=</span> <span class="st">"tbl"</span>,</span>
 <span>  ttl <span class="op">=</span> <span class="fu">.zv_ttl</span><span class="op">(</span><span class="st">"zwift"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -108,6 +117,7 @@
 <span>  <span class="va">auth</span>,</span>
 <span>  <span class="va">event_id</span>,</span>
 <span>  participation <span class="op">=</span> <span class="st">"signed_up"</span>,</span>
+<span>  event_secret <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ttl <span class="op">=</span> <span class="fu">.zv_ttl</span><span class="op">(</span><span class="st">"zwift"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -162,6 +172,11 @@ return (<code>Inf</code> = all). Paging happens automatically.</p></dd>
 <dd><p>Zwift event id.</p></dd>
 
 
+<dt id="arg-event-secret">event_secret<a class="anchor" aria-label="anchor" href="#arg-event-secret"></a></dt>
+<dd><p>The <code>eventSecret</code> from a private event's invite link
+(<code>...?eventSecret=...</code>). Not needed for public events.</p></dd>
+
+
 <dt id="arg-subgroup-id">subgroup_id<a class="anchor" aria-label="anchor" href="#arg-subgroup-id"></a></dt>
 <dd><p>Event subgroup id (from <code>zwift_event_subgroups()</code>).</p></dd>
 
@@ -183,6 +198,15 @@ value verified to work.</p></dd>
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
 
 <ul><li><p><code>zwift_profile()</code>: A rider's profile (<code>"me"</code> or a Zwift id).</p></li>
+<li><p><code>zwift_power_profile()</code>: Your own power profile: Zwift's zFTP and zMAP (W),
+estimated VO2max, racing category and the weight they were computed at.
+Zwift serves this for the signed-in rider only: there is no way to ask
+for someone else's (any rider id passed is ignored), so it takes no
+<code>rider_id</code>. Returns one row: <code>zftp</code>, <code>zmap</code>, <code>vo2max</code>, <code>valid</code> (whether
+Zwift has enough efforts for a profile), <code>category</code>, <code>category_women</code>,
+<code>compound_score</code>, <code>weight_kg</code> and <code>as_of</code> (when Zwift last computed the
+metrics). With <code>parse = "json"</code> the response also carries the efforts
+behind the estimates (<code>cpBestEfforts</code>, <code>relevantCpEfforts</code>).</p></li>
 <li><p><code>zwift_activities()</code>: A rider's activities, newest first. <code>limit</code> is the
 total wanted: values above the server's page size (50) are fetched page by
 page and bound; <code>limit = Inf</code> fetches the whole history.</p></li>

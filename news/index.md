@@ -2,6 +2,23 @@
 
 ## zwiftverse (development version)
 
+### New features
+
+- [`zv_entrants_cp()`](https://nickopotamus.github.io/zwiftverse/reference/zv_entrants_cp.md)
+  gives CP and W’ for everyone entered in a Zwift event, optionally one
+  pen, taking the field from Zwift rather than ZwiftPower so private
+  events work too.
+  [`zv_entrants_cp_json()`](https://nickopotamus.github.io/zwiftverse/reference/zv_entrants_cp.md)
+  returns it as JSON (`name`, `athleteId`, `cp`, `wPrime`), optionally
+  written to a file.
+
+- [`zwift_event()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md),
+  [`zwift_event_subgroups()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md),
+  [`zwift_subgroup_entrants()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
+  and
+  [`zwift_event_entrants()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
+  take an `event_secret` for private events.
+
 ### Breaking changes
 
 - ZwiftRacing.app service keys (`zr_client(key_type = "service")`) are

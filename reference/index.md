@@ -8,6 +8,7 @@ OAuth2-authenticated access to profiles, activities, events and worlds.
   : Authenticate against the Zwift game API
 - [`zwift_get()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
   [`zwift_profile()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
+  [`zwift_power_profile()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
   [`zwift_activities()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
   [`zwift_activity()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
   [`zwift_followers()`](https://nickopotamus.github.io/zwiftverse/reference/zwift_get.md)
@@ -93,12 +94,15 @@ Key-authenticated rider ratings, results and club rosters.
 
 ## Across APIs
 
-Helpers that combine ZwiftRacing.app and ZwiftPower data.
+Helpers that combine data from more than one source.
 
 - [`zv_rider_cp()`](https://nickopotamus.github.io/zwiftverse/reference/zv_rider_cp.md)
   : A rider's critical power and W'
 - [`zv_signups_cp()`](https://nickopotamus.github.io/zwiftverse/reference/zv_signups_cp.md)
   : Critical power and W' for everyone signed up to a race
+- [`zv_entrants_cp()`](https://nickopotamus.github.io/zwiftverse/reference/zv_entrants_cp.md)
+  [`zv_entrants_cp_json()`](https://nickopotamus.github.io/zwiftverse/reference/zv_entrants_cp.md)
+  : Critical power and W' for everyone entered in a Zwift event
 
 ## Caching
 

@@ -9,6 +9,8 @@ zwift_get(auth, path, query = list(), parse = "tbl", ttl = .zv_ttl("zwift"))
 
 zwift_profile(auth, rider_id = "me", ...)
 
+zwift_power_profile(auth, parse = "tbl", ttl = .zv_ttl("zwift"))
+
 zwift_activities(
   auth,
   rider_id = "me",
@@ -40,9 +42,15 @@ zwift_followees(
 
 zwift_rideons(auth, rider_id, activity_id, ...)
 
-zwift_event(auth, event_id, ...)
+zwift_event(auth, event_id, event_secret = NULL, ...)
 
-zwift_event_subgroups(auth, event_id, parse = "tbl", ttl = .zv_ttl("zwift"))
+zwift_event_subgroups(
+  auth,
+  event_id,
+  event_secret = NULL,
+  parse = "tbl",
+  ttl = .zv_ttl("zwift")
+)
 
 zwift_subgroup_results(
   auth,
@@ -61,6 +69,7 @@ zwift_subgroup_entrants(
   participation = "signed_up",
   start = 0,
   limit = Inf,
+  event_secret = NULL,
   parse = "tbl",
   ttl = .zv_ttl("zwift")
 )
@@ -69,6 +78,7 @@ zwift_event_entrants(
   auth,
   event_id,
   participation = "signed_up",
+  event_secret = NULL,
   ttl = .zv_ttl("zwift")
 )
 
@@ -123,6 +133,11 @@ zwift_riders_in_world(auth, world_id = 1, ...)
 
   Zwift event id.
 
+- event_secret:
+
+  The `eventSecret` from a private event's invite link
+  (`...?eventSecret=...`). Not needed for public events.
+
 - subgroup_id:
 
   Event subgroup id (from `zwift_event_subgroups()`).
@@ -143,6 +158,17 @@ A tibble, parsed list, or httr2 response.
 ## Functions
 
 - `zwift_profile()`: A rider's profile (`"me"` or a Zwift id).
+
+- `zwift_power_profile()`: Your own power profile: Zwift's zFTP and zMAP
+  (W), estimated VO2max, racing category and the weight they were
+  computed at. Zwift serves this for the signed-in rider only: there is
+  no way to ask for someone else's (any rider id passed is ignored), so
+  it takes no `rider_id`. Returns one row: `zftp`, `zmap`, `vo2max`,
+  `valid` (whether Zwift has enough efforts for a profile), `category`,
+  `category_women`, `compound_score`, `weight_kg` and `as_of` (when
+  Zwift last computed the metrics). With `parse = "json"` the response
+  also carries the efforts behind the estimates (`cpBestEfforts`,
+  `relevantCpEfforts`).
 
 - `zwift_activities()`: A rider's activities, newest first. `limit` is
   the total wanted: values above the server's page size (50) are fetched

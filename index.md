@@ -138,6 +138,8 @@ rr <- zr_rider_results(zs, 1234567, days = 90) # one row per race, last 90 days
 ## Across APIs -------------------------------------------------------
 cp    <- zv_rider_cp(zr, zp, 1234567)               # latest CP / W' (ZR, else ZP 90-day fit)
 field <- zv_signups_cp(zr, zp, 5812345, pen = "C")  # ...for everyone signed up to a race
+ent   <- zv_entrants_cp(za, zp, 5812345, pen = "C")    # ...from Zwift's entry list (private events too)
+json  <- zv_entrants_cp_json(za, zp, 5812345, pen = "C", event_secret = "abc123")  # as JSON
 ```
 
 Nested JSON arrives as list-columns:
