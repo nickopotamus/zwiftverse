@@ -31,6 +31,7 @@ reference:
   - zv_rider_cp
   - zv_signups_cp
   - zv_entrants_cp
+  - zv_team_zmap
 - title: Caching
   desc: On-disk TTL cache controls.
   contents:

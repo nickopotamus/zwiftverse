@@ -2,6 +2,10 @@
 
 ## New features
 
+* `zv_team_zmap()` estimates zMAP for every rider on a ZwiftPower team from
+  their 90-day power curve (CP + W' / `map_secs`), and uses your real zMAP and
+  zFTP from `zwift_power_profile()` when given a Zwift login.
+
 * `zv_entrants_cp()` gives CP and W' for everyone entered in a Zwift event,
   optionally one pen, taking the field from Zwift rather than ZwiftPower so
   private events work too. `zv_entrants_cp_json()` returns it as JSON
